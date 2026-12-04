@@ -35,7 +35,7 @@
   --color-ink: #2b1712;
   --color-ink-soft: #4b3029;
   --color-ink-muted: #735a51;
-  --color-ink-faint: #a8958c;
+  --color-ink-faint: #786259; /* was #a8958c: te weinig contrast op de lichte achtergronden */
 
   /* Eén accent: het koper van het logo */
   --color-accent-100: #f3e3d8;

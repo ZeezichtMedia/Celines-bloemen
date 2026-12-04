@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { loadCart, cartTotal, formatEuro, clearCart, updateQuantity, removeFromCart, cartKey, regelExtra, type CartItem } from '../../lib/cart';
 import { vroegsteBezorgdag } from '../../lib/bestelregels';
 import { siteConfig } from '../../config';
@@ -161,10 +161,10 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
           <div className="bg-white rounded-2xl p-6 shadow-sm space-y-4">
             <h3 style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-xl text-[#2b1712]">Jouw gegevens</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Naam" value={name} onChange={setName} required placeholder="Sophie Jansen" />
-              <Input label="E-mail" value={email} onChange={setEmail} required type="email" placeholder="sophie@email.nl" />
+              <Input label="Naam" value={name} onChange={setName} required autoComplete="name" placeholder="Voor- en achternaam" />
+              <Input label="E-mail" value={email} onChange={setEmail} required type="email" autoComplete="email" placeholder="naam@voorbeeld.nl" />
             </div>
-            <Input label="Telefoon" value={phone} onChange={setPhone} required placeholder="+31 6 ..." />
+            <Input label="Telefoon" value={phone} onChange={setPhone} required type="tel" autoComplete="tel" placeholder="06 12345678" />
           </div>
 
           {/* Delivery method */}
@@ -217,11 +217,12 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
             {deliveryMethod === 'local' && (
               <div className="space-y-3 pt-3 border-t border-[#e4d6c8]">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-widest text-[#2b1712]/40 font-semibold mb-1.5">Regio</label>
+                  <label htmlFor="afreken-regio" className="block text-[11px] uppercase tracking-widest text-[#2b1712]/70 font-semibold mb-1.5">Regio</label>
                   <select
+                    id="afreken-regio"
                     value={zoneId ?? ''}
                     onChange={(e) => setZoneId(Number(e.target.value))}
-                    className="w-full px-4 py-3 border border-[#e4d6c8] rounded-lg font-sans text-sm text-[#2b1712] focus:outline-none focus:border-[#b2765b] focus:ring-2 focus:ring-[#b2765b]/20 appearance-none"
+                    className="w-full px-4 py-3 border border-[#e4d6c8] rounded-lg font-sans text-base text-[#2b1712] focus:outline-none focus:border-[#b2765b] focus:ring-2 focus:ring-[#b2765b]/20 appearance-none"
                   >
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>
@@ -239,10 +240,10 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
 
             {needsAddress && (
               <div className="space-y-3 pt-3 border-t border-[#e4d6c8]">
-                <Input label="Straat + huisnummer" value={address} onChange={setAddress} required placeholder="Langstraat 81" />
+                <Input label="Straat + huisnummer" value={address} onChange={setAddress} required autoComplete="street-address" placeholder="Straatnaam en huisnummer" />
                 <div className="grid grid-cols-2 gap-3">
-                  <Input label="Postcode" value={postalCode} onChange={setPostalCode} required placeholder="4341 ED" />
-                  <Input label="Plaats" value={city} onChange={setCity} required placeholder="Arnemuiden" />
+                  <Input label="Postcode" value={postalCode} onChange={setPostalCode} required autoComplete="postal-code" placeholder="1234 AB" />
+                  <Input label="Plaats" value={city} onChange={setCity} required autoComplete="address-level2" placeholder="Woonplaats" />
                 </div>
               </div>
             )}
@@ -284,7 +285,8 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              className="w-full px-4 py-3 border border-[#e4d6c8] rounded-lg font-sans text-sm text-[#2b1712] focus:outline-none focus:border-[#b2765b] focus:ring-2 focus:ring-[#b2765b]/20 resize-none"
+              aria-label="Opmerking"
+              className="w-full px-4 py-3 border border-[#e4d6c8] rounded-lg font-sans text-base text-[#2b1712] focus:outline-none focus:border-[#b2765b] focus:ring-2 focus:ring-[#b2765b]/20 resize-none"
               placeholder="Bijv. een specifieke levertijd..."
             />
           </div>
@@ -315,12 +317,12 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
                       {item.kaartje && <p className="font-sans text-[11px] leading-snug text-[#2b1712]/55">Kaartje: "{item.kaartje}" (+ € 1,50)</p>}
                       <div className="flex items-center gap-2 mt-1">
                         <button type="button" onClick={() => setCart(updateQuantity(cartKey(item), item.quantity - 1, true))}
-                          className="w-6 h-6 rounded-md border border-[#e4d6c8] text-[#2b1712]/50 hover:border-[#b2765b] hover:text-[#b2765b] transition-colors flex items-center justify-center text-xs font-bold">&minus;</button>
+                          className="w-6 h-6 rounded-md border border-[#e4d6c8] text-[#2b1712]/50 hover:border-[#b2765b] hover:text-[#b2765b] transition-colors flex items-center justify-center text-xs font-bold" aria-label={`Eén ${item.name} minder`}>&minus;</button>
                         <span className="font-sans text-xs text-[#2b1712] w-4 text-center">{item.quantity}</span>
                         <button type="button" onClick={() => setCart(updateQuantity(cartKey(item), item.quantity + 1, true))}
-                          className="w-6 h-6 rounded-md border border-[#e4d6c8] text-[#2b1712]/50 hover:border-[#b2765b] hover:text-[#b2765b] transition-colors flex items-center justify-center text-xs font-bold">+</button>
+                          className="w-6 h-6 rounded-md border border-[#e4d6c8] text-[#2b1712]/50 hover:border-[#b2765b] hover:text-[#b2765b] transition-colors flex items-center justify-center text-xs font-bold" aria-label={`Eén ${item.name} meer`}>+</button>
                         <button type="button" onClick={() => setCart(removeFromCart(cartKey(item), true))}
-                          className="ml-1 text-[#2b1712]/25 hover:text-red-500 transition-colors" title="Verwijderen">
+                          className="ml-1 text-[#2b1712]/25 hover:text-red-500 transition-colors" title="Verwijderen" aria-label={`${item.name} verwijderen`}>
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
                       </div>
@@ -532,22 +534,25 @@ function DatePicker({ label, value, onChange, minDate, closedDays = [], required
 }
 
 function Input({
-  label, value, onChange, required, type = 'text', placeholder, min,
+  label, value, onChange, required, type = 'text', placeholder, min, autoComplete,
 }: {
   label: string; value: string; onChange: (v: string) => void;
-  required?: boolean; type?: string; placeholder?: string; min?: string;
+  required?: boolean; type?: string; placeholder?: string; min?: string; autoComplete?: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-[11px] uppercase tracking-widest text-[#2b1712]/40 font-semibold mb-1.5 font-sans">{label}</label>
+      <label htmlFor={id} className="block text-[11px] uppercase tracking-widest text-[#2b1712]/70 font-semibold mb-1.5 font-sans">{label}</label>
       <input
+        id={id}
+        autoComplete={autoComplete}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
         placeholder={placeholder}
         min={min}
-        className="w-full px-4 py-3 border border-[#e4d6c8] rounded-lg text-[#2b1712] font-sans text-sm focus:outline-none focus:border-[#b2765b] focus:ring-2 focus:ring-[#b2765b]/20"
+        className="w-full px-4 py-3 border border-[#e4d6c8] rounded-lg text-[#2b1712] font-sans text-base focus:outline-none focus:border-[#b2765b] focus:ring-2 focus:ring-[#b2765b]/20"
       />
     </div>
   );

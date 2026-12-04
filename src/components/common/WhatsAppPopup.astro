@@ -5,10 +5,11 @@ import { siteConfig } from '../../config';
 
 <!-- WhatsApp Floating Button -->
 <div id="wa-popup" class="fixed bottom-5 right-5 md:bottom-7 md:right-7 z-[80] flex flex-col items-end gap-3 opacity-0 translate-y-4 transition-all duration-500 pointer-events-none">
+  {/* De ballon staat alleen vanaf tablet in beeld (op de telefoon dekte hij knoppen af), verdwijnt na een paar seconden vanzelf en komt per bezoek maar een keer */}
   <!-- Tooltip Bubble -->
-  <div id="wa-tooltip" class="bg-base border border-line rounded-2xl shadow-[0_24px_48px_-24px_rgb(43_23_18/0.45)] p-4 pr-6 max-w-[250px] relative opacity-0 translate-y-2 transition-all duration-300 pointer-events-none" role="status">
-    <button id="wa-tooltip-close" class="absolute -top-2.5 -right-2.5 w-7 h-7 bg-ink text-base rounded-full flex items-center justify-center hover:bg-accent-500 transition-colors pointer-events-auto" aria-label="Tooltip sluiten">
-      <Icon name="ph:x-bold" class="w-3 h-3" />
+  <div id="wa-tooltip" class="hidden md:block bg-base border border-line rounded-2xl shadow-[0_24px_48px_-24px_rgb(43_23_18/0.45)] p-4 pr-6 max-w-[250px] relative opacity-0 translate-y-2 transition-all duration-300 pointer-events-none" role="status">
+    <button id="wa-tooltip-close" class="absolute -top-3.5 -right-3.5 w-9 h-9 bg-ink text-base rounded-full flex items-center justify-center hover:bg-accent-500 transition-colors pointer-events-auto" aria-label="Tooltip sluiten">
+      <Icon name="ph:x-bold" class="w-3.5 h-3.5" />
     </button>
     <p class="text-ink text-[0.92rem] leading-relaxed">
       <span class="font-medium">Hoi!</span> Heb je nog vragen? Stuur gerust een berichtje via WhatsApp.
@@ -30,7 +31,22 @@ import { siteConfig } from '../../config';
   </a>
 </div>
 
+<style>
+  /* Open menu op de telefoon: de knop en de ballon horen er niet overheen */
+  html:has(#mobile-menu.is-open) #wa-popup { opacity: 0 !important; visibility: hidden; }
+</style>
+
 <script>
+  const GEZIEN = 'wa-ballon-gezien';
+  const ZICHTBAAR_MS = 7000;
+
+  const ballonAlGezien = () => {
+    try { return sessionStorage.getItem(GEZIEN) === '1'; } catch { return false; }
+  };
+  const onthoudGezien = () => {
+    try { sessionStorage.setItem(GEZIEN, '1'); } catch { /* geen opslag, dan niet onthouden */ }
+  };
+
   const initWhatsAppPopup = () => {
     const popup = document.getElementById('wa-popup');
     const tooltip = document.getElementById('wa-tooltip');
@@ -45,26 +61,41 @@ import { siteConfig } from '../../config';
     if (prev) prev();
     (popup as any).__waCleanup = () => controller.abort();
 
-    const showPopupTimer = setTimeout(() => {
-      popup.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    signal.addEventListener('abort', () => timers.forEach(clearTimeout));
+
+    const verberg = () => {
+      tooltip.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      tooltip.classList.remove('opacity-100', 'translate-y-0');
+      // Na het wegfaden geen onzichtbaar vlak meer dat klikken tegenhoudt
+      timers.push(setTimeout(() => { tooltip.style.display = 'none'; }, 300));
+    };
+
+    // De container zelf blijft pointer-events-none; alleen de knop en de ballon zijn klikbaar
+    timers.push(setTimeout(() => {
+      popup.classList.remove('opacity-0', 'translate-y-4');
       popup.classList.add('opacity-100', 'translate-y-0');
 
-      const showTooltipTimer = setTimeout(() => {
+      // Ballon alleen vanaf tablet, een keer per bezoek, en niet als het menu open staat
+      const opTelefoon = !window.matchMedia('(min-width: 768px)').matches;
+      if (opTelefoon || ballonAlGezien()) {
+        tooltip.style.display = 'none';
+        return;
+      }
+
+      timers.push(setTimeout(() => {
+        if (document.getElementById('mobile-menu')?.classList.contains('is-open')) return;
         tooltip.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
         tooltip.classList.add('opacity-100', 'translate-y-0');
-      }, 2000);
-
-      // Clear tooltip timer on abort
-      signal.addEventListener('abort', () => clearTimeout(showTooltipTimer));
-    }, 3000);
-
-    // Clear popup timer on abort
-    signal.addEventListener('abort', () => clearTimeout(showPopupTimer));
+        onthoudGezien();
+        timers.push(setTimeout(verberg, ZICHTBAAR_MS));
+      }, 2000));
+    }, 3000));
 
     tooltipClose.addEventListener('click', (e) => {
       e.preventDefault();
-      tooltip.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
-      tooltip.classList.remove('opacity-100', 'translate-y-0');
+      onthoudGezien();
+      verberg();
     }, { signal });
   };
 
