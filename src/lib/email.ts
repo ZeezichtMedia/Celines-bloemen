@@ -63,7 +63,7 @@ export interface OrderMailData {
 
 function deliveryText(d: OrderMailData): string {
   if (d.deliveryMethod === 'pickup') {
-    return `Ophalen in de winkel, ${siteConfig.address.street} in ${siteConfig.address.city}`;
+    return `Ophalen in de winkel${d.deliveryDate ? ` op ${esc(d.deliveryDate)}` : ''}, ${siteConfig.address.street} in ${siteConfig.address.city}`;
   }
   if (d.deliveryMethod === 'adressen') {
     return 'Bezorgen op de adressen bij de boeketten hierboven';

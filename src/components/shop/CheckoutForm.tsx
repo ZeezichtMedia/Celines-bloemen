@@ -101,7 +101,7 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
           })),
           delivery: {
             method: deliveryMethod,
-            date: deliveryMethod === 'local' ? deliveryDate : null,
+            date: deliveryMethod === 'local' || (deliveryMethod === 'pickup' && hasBouquet) ? deliveryDate : null,
             zoneId: deliveryMethod === 'local' ? zoneId : null,
             address: needsAddress ? address : null,
             city: needsAddress ? city : null,
@@ -147,7 +147,7 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
     );
   }
 
-  const needsDate = deliveryMethod === 'local';
+  const needsDate = deliveryMethod === 'local' || (deliveryMethod === 'pickup' && hasBouquet);
   const isInStore = paymentChoice === 'in_store' && deliveryMethod === 'pickup';
 
   return (
@@ -212,6 +212,15 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
                 Verzending per post kost {formatEuro(shipping.cost)}
                 {shipping.freeFrom != null ? ` en is gratis vanaf ${formatEuro(shipping.freeFrom)}` : ''}. Je bestelling wordt zorgvuldig ingepakt en binnen 2 tot 4 werkdagen verzonden.
               </p>
+            )}
+
+            {deliveryMethod === 'pickup' && hasBouquet && (
+              <div className="space-y-3 pt-3 border-t border-[#e4d6c8]">
+                <DatePicker label="Ophaaldatum" value={deliveryDate} onChange={setDeliveryDate} minDate={minDate} closedDays={closedDays} required />
+                <p className="font-sans text-xs leading-relaxed text-[#2b1712]/60">
+                  Je boeket ligt die dag voor je klaar in de winkel aan de {siteConfig.address.street}. Bestel je vóór 08:00, dan kun je het dezelfde dag al ophalen.
+                </p>
+              </div>
             )}
 
             {deliveryMethod === 'local' && (

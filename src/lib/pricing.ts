@@ -27,6 +27,8 @@ export interface PricedOrder {
   total: number;
   deliveryRegion: string | null;
   hasBouquet: boolean;
+  /** Er gaat minstens een boeket mee met de gekozen levering (ophalen of bezorgen), niet naar een eigen adres */
+  boeketBijHoofdlevering: boolean;
 }
 
 const SIZE_KEY: Record<string, 'priceSmall' | 'priceMid' | 'priceLarge'> = {
@@ -158,5 +160,5 @@ export async function priceOrder(input: {
     deliveryRegion = 'Verzending (heel Nederland)';
   }
 
-  return { items, subtotal, deliveryCost, total: cents(subtotal + deliveryCost), deliveryRegion, hasBouquet };
+  return { items, subtotal, deliveryCost, total: cents(subtotal + deliveryCost), deliveryRegion, hasBouquet, boeketBijHoofdlevering };
 }

@@ -70,6 +70,11 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
+    // Een boeket ophalen kan alleen met een ophaaldatum, dan weet Celine wanneer het klaar moet liggen
+    if (delivery.method === 'pickup' && priced.boeketBijHoofdlevering && !delivery.date) {
+      return json({ error: 'Kies een ophaaldatum voor je boeket.' }, 400);
+    }
+
     const orderNumber = generateOrderNumber();
     const storedItems = priced.items.map((i) => ({
       productId: i.productId, name: i.name, size: i.size, quantity: i.quantity, price: i.price,
@@ -108,6 +113,7 @@ export const POST: APIRoute = async ({ request }) => {
         deliveryCost: euro(priced.deliveryCost),
         total: euro(priced.total),
         deliveryMethod: 'pickup',
+        deliveryDate: delivery.date || null,
         paymentMethod: 'in_store',
         customerNote: customer.note,
       };
