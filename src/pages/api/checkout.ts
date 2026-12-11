@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request }) => {
     const { data, error } = validateOrError(checkoutSchema, body);
     if (error || !data) return json({ error }, 400);
 
-    const { customer, items, delivery, paymentMethod, card } = data;
+    const { customer, items, delivery, paymentMethod, card, bedrijf } = data;
     const isInStore = paymentMethod === 'in_store' && delivery.method === 'pickup';
 
     // Vandaag bezorgen kan als je vóór 08:00 bestelt, anders vanaf morgen (Nederlandse tijd)
@@ -77,7 +77,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const orderNumber = generateOrderNumber();
     const storedItems = priced.items.map((i) => ({
-      productId: i.productId, name: i.name, size: i.size, quantity: i.quantity, price: i.price,
+      productId: i.productId, name: i.name, size: i.size, quantity: i.quantity, price: i.price, btw: i.btw,
     }));
 
     const [order] = await db.insert(schema.orders).values({
@@ -98,6 +98,10 @@ export const POST: APIRoute = async ({ request }) => {
       subtotal: priced.subtotal.toFixed(2),
       total: priced.total.toFixed(2),
       customerNote: customer.note || null,
+      companyName: bedrijf?.naam || null,
+      companyVat: bedrijf?.btwNummer || null,
+      billingAddress: bedrijf?.adres || null,
+      btw: priced.btw,
     }).returning();
 
     // Betalen in de winkel: geen Mollie, wel meteen mails (er komt geen webhook)

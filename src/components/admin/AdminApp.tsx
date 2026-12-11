@@ -752,6 +752,20 @@ function OrdersTab({ showToast }: { showToast: (m: string) => void }) {
     showToast(data.synced > 0 ? `${data.synced} bestelling(en) bijgewerkt` : 'Alles is bijgewerkt');
   };
 
+  const [factuurBezig, setFactuurBezig] = useState<number | null>(null);
+  const mailFactuur = async (id: number) => {
+    setFactuurBezig(id);
+    try {
+      const res = await fetch('/api/admin/factuur', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bestelling: id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { alert(data.error || 'De factuur kon niet worden verstuurd'); return; }
+      showToast(`Factuur ${data.nummer} gemaild naar ${data.naar}`);
+    } finally {
+      setFactuurBezig(null);
+    }
+  };
+  const heeftFactuur = (status: string) => ['paid', 'preparing', 'shipped', 'delivered'].includes(status);
+
   const deletableStatuses = ['delivered', 'cancelled', 'pending'];
   const canDelete = (status: string) => deletableStatuses.includes(status);
 
@@ -854,7 +868,30 @@ function OrdersTab({ showToast }: { showToast: (m: string) => void }) {
                         <p className="text-[0.92rem] text-ink">{o.customerName}</p>
                         <a href={`mailto:${o.customerEmail}`} className="block break-all text-[0.92rem] text-ink-soft underline-offset-2 hover:underline">{o.customerEmail}</a>
                         {o.customerPhone && <a href={`tel:${o.customerPhone}`} className="block text-[0.92rem] text-ink-soft underline-offset-2 hover:underline">{o.customerPhone}</a>}
+                        {o.companyName && (
+                          <div className="mt-2 rounded-xl bg-base-2 px-3 py-2 text-[0.85rem] text-ink-soft">
+                            <p className="font-medium text-ink">Factuur op {o.companyName}</p>
+                            {o.companyVat && <p>Btw-nr. {o.companyVat}</p>}
+                            {o.billingAddress && <p className="whitespace-pre-line">{o.billingAddress}</p>}
+                          </div>
+                        )}
                       </div>
+                    </div>
+
+                    <div>
+                      <p className={cls.label}>Factuur</p>
+                      {heeftFactuur(o.status) ? (
+                        <div className="flex flex-wrap gap-2">
+                          <a href={`/api/admin/factuur?bestelling=${o.id}`} target="_blank" rel="noopener" className={cls.secondary}>
+                            <Ph name="external" size={16} /> Bekijk factuur
+                          </a>
+                          <button type="button" disabled={factuurBezig === o.id} onClick={() => mailFactuur(o.id)} className={cls.secondary}>
+                            {factuurBezig === o.id ? 'Bezig met versturen' : 'Mail factuur naar klant'}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-[0.85rem] text-ink-faint">Komt er zodra de bestelling betaald is. Betaalt de klant in de winkel, zet de status dan op betaald.</p>
+                      )}
                     </div>
 
                     {o.customerNote && (
@@ -890,6 +927,42 @@ function OrdersTab({ showToast }: { showToast: (m: string) => void }) {
         </div>
       )}
     </>
+  );
+}
+
+// Facturen van een abonnement: een per betaalde levering. Pas laden als Celine erom vraagt.
+function AbonnementFacturen({ id }: { id: number }) {
+  const [lijst, setLijst] = useState<{ nummer: string; datum: string; totaal: number }[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const toggle = async () => {
+    if (!open && lijst === null) {
+      const res = await fetch(`/api/admin/factuur?abonnement=${id}`);
+      setLijst(res.ok ? await res.json() : []);
+    }
+    setOpen(!open);
+  };
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={toggle} className="text-[0.85rem] text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+        {open ? 'Facturen verbergen' : 'Facturen bekijken'}
+      </button>
+      {open && lijst && (
+        lijst.length === 0 ? (
+          <p className="mt-1 text-[0.85rem] text-ink-faint">Nog geen facturen. Die komen bij elke betaalde levering.</p>
+        ) : (
+          <ul className="mt-1.5 space-y-1">
+            {lijst.map((f) => (
+              <li key={f.nummer}>
+                <a href={`/api/admin/factuur?nummer=${encodeURIComponent(f.nummer)}`} target="_blank" rel="noopener" className="flex justify-between gap-3 rounded-lg px-2 py-1 text-[0.85rem] text-ink-soft hover:bg-base-2">
+                  <span>{f.nummer} · {formatDay(f.datum)}</span>
+                  <span className="tabular-nums">{formatPrice(f.totaal)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+    </div>
   );
 }
 
@@ -956,6 +1029,8 @@ function SubscriptionsTab({ showToast }: { showToast: (m: string) => void }) {
                   <span className="text-[0.85rem] text-ink-muted">{details.join(' · ')}</span>
                 </div>
                 {s.nextDeliveryDate && <p className="mt-2 text-[0.85rem] text-ink-muted">Volgende levering: {formatDay(s.nextDeliveryDate)}</p>}
+                {s.companyName && <p className="mt-2 text-[0.85rem] text-ink-muted">Factuur op {s.companyName}{s.companyVat ? `, btw-nr. ${s.companyVat}` : ''}</p>}
+                <AbonnementFacturen id={s.id} />
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
                   {s.status === 'active' && <button type="button" onClick={() => handleAction(s.id, 'pause')} className={cls.secondary}><Ph name="pause" size={16} /> Pauzeren</button>}
                   {s.status === 'paused' && <button type="button" onClick={() => handleAction(s.id, 'resume')} className={cls.secondary}><Ph name="play" size={16} /> Hervatten</button>}

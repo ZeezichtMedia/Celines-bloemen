@@ -7,6 +7,8 @@ import { getSettings, resolveNotifyEmail } from '../../../lib/settings';
 import { euro } from '../../../lib/pricing';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 
+import { factuurVoorBestelling } from '../../../lib/factuur';
+
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
@@ -69,7 +71,7 @@ export const POST: APIRoute = async ({ request }) => {
       // webhooks geven geen dubbele mails of dubbel afgeboekte voorraad. 'cancelled' mag ook: dan had
       // Celine hem met de hand geannuleerd terwijl de klant toch betaalde. paidAt leeg = nooit eerder betaald.
       const geclaimd = await db.update(schema.orders)
-        .set({ status: 'paid', paidAt: new Date(), updatedAt: new Date() })
+        .set({ status: 'paid', paidAt: new Date(), paymentMethod: payment.method ?? null, updatedAt: new Date() })
         .where(and(
           eq(schema.orders.id, order.id),
           inArray(schema.orders.status, ['pending', 'cancelled']),
@@ -104,6 +106,15 @@ export const POST: APIRoute = async ({ request }) => {
         postalCode: order.deliveryPostalCode,
         customerNote: order.customerNote,
       };
+
+      // Factuur maken en meesturen. Lukt dat niet, dan gaan de mails gewoon zonder bijlage
+      // (Celine kan hem later vanuit het beheer sturen).
+      try {
+        const factuur = await factuurVoorBestelling(order.id);
+        mail.bijlage = { filename: factuur.bestandsnaam, content: factuur.pdf };
+      } catch (factuurErr) {
+        console.error('Factuur maken mislukt:', order.orderNumber, factuurErr);
+      }
 
       try {
         await sendOrderConfirmation(mail);

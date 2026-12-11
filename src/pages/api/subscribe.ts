@@ -25,7 +25,7 @@ export const POST: APIRoute = async ({ request }) => {
     const { data, error } = validateOrError(subscribeSchema, body);
     if (error || !data) return json({ error }, 400);
 
-    const { customer, plan: chosen, delivery } = data;
+    const { customer, plan: chosen, delivery, bedrijf } = data;
 
     // Prijs komt uit lib/plans.ts, nooit uit de request
     const plan = resolvePlan(chosen.type, chosen.size, chosen.frequency, plansMetPrijzen(settings.plan_prijzen));
@@ -47,6 +47,9 @@ export const POST: APIRoute = async ({ request }) => {
       colorPreference: chosen.colorPreference || null,
       vaseIncluded: chosen.vaseIncluded ?? false,
       customerNote: customer.note || null,
+      companyName: bedrijf?.naam || null,
+      companyVat: bedrijf?.btwNummer || null,
+      billingAddress: bedrijf?.adres || null,
     }).returning();
 
     const { payment, customerId } = await createFirstPayment({

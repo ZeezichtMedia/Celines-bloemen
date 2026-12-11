@@ -5,6 +5,8 @@ import { sendSubscriptionConfirmation, sendOwnerSubscriptionNotification, sendOw
 import { getSettings, resolveNotifyEmail } from '../../../lib/settings';
 import { formatEuro } from '../../../lib/plans';
 import { and, eq, isNull } from 'drizzle-orm';
+import { factuurVoorAbonnementsbetaling } from '../../../lib/factuur';
+import { sendFactuur } from '../../../lib/email';
 
 export const prerender = false;
 
@@ -111,6 +113,14 @@ export const POST: APIRoute = async ({ request }) => {
         customerNote: sub.customerNote,
       };
       try {
+        const factuur = await factuurVoorAbonnementsbetaling(sub, {
+          id: payment.id, amount: payment.amount.value, method: payment.method ?? null, paidAt: payment.paidAt ?? null, eerste: true,
+        });
+        mail.bijlage = { filename: factuur.bestandsnaam, content: factuur.pdf };
+      } catch (factuurErr) {
+        console.error('Factuur abonnement mislukt:', sub.id, factuurErr);
+      }
+      try {
         await sendSubscriptionConfirmation(mail);
       } catch (emailErr) {
         console.error('Subscription email failed:', emailErr);
@@ -152,6 +162,20 @@ export const POST: APIRoute = async ({ request }) => {
         .returning({ id: schema.subscriptions.id });
       if (bijgewerkt.length === 0) return new Response('OK');
 
+      // Betaalde levering: factuur naar de klant (en mee in de mail aan Celine)
+      let bijlage: { filename: string; content: Buffer } | null = null;
+      if (payment.status === 'paid' && bedragKlopt(payment, sub.pricePerDelivery)) {
+        try {
+          const factuur = await factuurVoorAbonnementsbetaling(sub, {
+            id: payment.id, amount: payment.amount.value, method: payment.method ?? null, paidAt: payment.paidAt ?? null, eerste: false,
+          });
+          bijlage = { filename: factuur.bestandsnaam, content: factuur.pdf };
+          await sendFactuur({ to: sub.customerEmail, customerName: sub.customerName, nummer: factuur.nummer, wat: 'de levering van je bloemenabonnement', bijlage });
+        } catch (factuurErr) {
+          console.error('Factuur terugkerende betaling mislukt:', sub.id, payment.id, factuurErr);
+        }
+      }
+
       try {
         const notify = resolveNotifyEmail(await getSettings());
         if (notify) {
@@ -170,6 +194,7 @@ export const POST: APIRoute = async ({ request }) => {
             postalCode: sub.deliveryPostalCode,
             colorPreference: sub.colorPreference,
             customerNote: sub.customerNote,
+            bijlage,
           }, payment.status);
         }
       } catch (emailErr) {

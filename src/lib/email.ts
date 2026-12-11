@@ -38,6 +38,11 @@ function shell(title: string, subtitle: string, body: string): string {
     </div>`;
 }
 
+export interface Bijlage { filename: string; content: Buffer }
+const bijlagen = (b?: Bijlage | null) => (b ? [{ ...b, contentType: 'application/pdf' }] : undefined);
+const factuurZin = (b?: Bijlage | null) =>
+  b ? `<p style="text-align:center;font-size:13px;color:#2B0000aa;margin:0 0 24px">Je factuur zit als pdf in de bijlage.</p>` : '';
+
 const row = (label: string, value: string, strong = false) =>
   `<tr><td style="padding:6px 0;color:#2B0000aa${strong ? ';font-weight:600;color:#2B0000' : ''}">${label}</td><td style="text-align:right${strong ? ';font-weight:600' : ''}">${value}</td></tr>`;
 
@@ -58,6 +63,7 @@ export interface OrderMailData {
   city?: string | null;
   postalCode?: string | null;
   paymentMethod?: string | null; // 'in_store' als er bij ophalen betaald wordt
+  bijlage?: Bijlage | null;      // de factuur als pdf
   customerNote?: string | null;
 }
 
@@ -103,12 +109,14 @@ export async function sendOrderConfirmation(d: OrderMailData) {
       <p style="margin:0 0 4px;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#a06d69">Bezorging</p>
       <p style="margin:0;color:#2B0000cc">${deliveryText(d)}</p>
       ${inStore ? `<p style="margin:12px 0 0;color:#2B0000cc">Je betaalt bij het ophalen in de winkel. Je bestelling ligt klaar zodra ik hem heb gemaakt.</p>` : ''}
-    </div>`;
+    </div>
+    ${factuurZin(d.bijlage)}`;
   await getTransporter().sendMail({
     from: FROM,
     to: d.to,
     subject: inStore ? `Je bestelling is geplaatst (#${d.orderNumber})` : `Bedankt voor je bestelling! (#${d.orderNumber})`,
     html: shell(`Bedankt, ${esc(d.customerName)}!`, `Bestelling #${esc(d.orderNumber)}`, body),
+    attachments: bijlagen(d.bijlage),
   });
 }
 
@@ -134,6 +142,7 @@ export async function sendOwnerOrderNotification(to: string, d: OrderMailData) {
     replyTo: d.customerEmail,
     subject: `${inStore ? 'Nieuwe bestelling (betaalt in winkel)' : 'Nieuwe betaalde bestelling'} #${d.orderNumber} · ${d.total}`,
     html: shell('Nieuwe bestelling', `#${esc(d.orderNumber)}`, body),
+    attachments: bijlagen(d.bijlage),
   });
 }
 
@@ -152,6 +161,7 @@ export interface SubscriptionMailData {
   postalCode?: string | null;
   colorPreference?: string | null;
   customerNote?: string | null;
+  bijlage?: Bijlage | null;      // de factuur als pdf
 }
 
 const FREQ_LABEL: Record<string, string> = {
@@ -181,6 +191,7 @@ function subscriptionTable(d: SubscriptionMailData): string {
 export async function sendSubscriptionConfirmation(d: SubscriptionMailData) {
   const body = `
     ${subscriptionTable(d)}
+    ${factuurZin(d.bijlage)}
     <div style="text-align:center;font-size:13px;color:#2B0000aa">
       <p>Wil je je abonnement pauzeren of aanpassen? Stuur even een berichtje!</p>
     </div>`;
@@ -189,6 +200,7 @@ export async function sendSubscriptionConfirmation(d: SubscriptionMailData) {
     to: d.to,
     subject: 'Je bloemenabonnement is gestart!',
     html: shell(`Welkom, ${esc(d.customerName)}!`, 'Je bloemenabonnement is actief', body),
+    attachments: bijlagen(d.bijlage),
   });
 }
 
@@ -213,6 +225,7 @@ export async function sendOwnerSubscriptionNotification(to: string, d: Subscript
     replyTo: d.customerEmail,
     subject: `Nieuw bloemenabonnement · ${d.planSize} · ${d.price} ${FREQ_LABEL[d.frequency]?.toLowerCase() || ''}`,
     html: shell('Nieuw abonnement', 'De eerste betaling is binnen', body),
+    attachments: bijlagen(d.bijlage),
   });
 }
 
@@ -246,5 +259,22 @@ export async function sendOwnerSubscriptionPayment(to: string, d: SubscriptionMa
       ? `Abonnement: levering maken voor ${d.customerName} (${d.planSize})`
       : `Abonnement: incasso mislukt bij ${d.customerName}`,
     html: shell(ok ? 'Nieuwe levering' : 'Incasso mislukt', `Abonnement ${esc(d.planSize)} · ${esc(FREQ_LABEL[d.frequency] || d.frequency)}`, body),
+    attachments: bijlagen(d.bijlage),
+  });
+}
+
+/** Losse factuurmail aan de klant: bij elke betaalde levering van een abonnement, en als Celine hem opnieuw stuurt. */
+export async function sendFactuur(d: { to: string; customerName: string; nummer: string; wat: string; bijlage: Bijlage }) {
+  const body = `
+    <div style="background:#F2E5D9;border-radius:16px;padding:24px;margin-bottom:24px;font-size:14px;text-align:center;color:#2B0000cc">
+      Hierbij de factuur voor ${esc(d.wat)}. Hij is al betaald, je hoeft niets meer te doen.
+    </div>
+    ${factuurZin(d.bijlage)}`;
+  await getTransporter().sendMail({
+    from: FROM,
+    to: d.to,
+    subject: `Je factuur ${d.nummer} van ${siteConfig.name}`,
+    html: shell(`Hoi ${esc(d.customerName)}`, `Factuur ${esc(d.nummer)}`, body),
+    attachments: bijlagen(d.bijlage),
   });
 }

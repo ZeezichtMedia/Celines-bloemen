@@ -24,6 +24,10 @@ export default function SubscriptionForm() {
   const [note, setNote] = useState('');
   const [vase, setVase] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [zakelijk, setZakelijk] = useState(false);
+  const [bedrijfNaam, setBedrijfNaam] = useState('');
+  const [bedrijfBtw, setBedrijfBtw] = useState('');
+  const [bedrijfAdres, setBedrijfAdres] = useState('');
 
   if (typeof window !== 'undefined') {
     (window as any).__openSubscription = (p: Plan) => {
@@ -53,6 +57,9 @@ export default function SubscriptionForm() {
           },
           delivery: { address, city, postalCode },
           acceptTerms,
+          bedrijf: zakelijk && bedrijfNaam.trim()
+            ? { naam: bedrijfNaam.trim(), btwNummer: bedrijfBtw.trim() || null, adres: bedrijfAdres.trim() || null }
+            : null,
         }),
       });
 
@@ -130,6 +137,27 @@ export default function SubscriptionForm() {
                   <span className="block text-xs text-[#2b1712]/50 mt-0.5">Bij de volgende levering ruil ik de vaas weer om.</span>
                 </span>
               </label>
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-[#e4d6c8] hover:border-[#b2765b] cursor-pointer transition-colors">
+                <input
+                  type="checkbox"
+                  checked={zakelijk}
+                  onChange={(e) => setZakelijk(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#b2765b] cursor-pointer"
+                />
+                <span className="font-sans text-sm text-[#2b1712] leading-snug">
+                  Factuur op naam van een bedrijf
+                  <span className="block text-xs text-[#2b1712]/50 mt-0.5">Bij elke levering krijg je een factuur met btw.</span>
+                </span>
+              </label>
+              {zakelijk && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input label="Bedrijfsnaam" value={bedrijfNaam} onChange={setBedrijfNaam} required placeholder="Naam van je bedrijf" />
+                    <Input label="Btw-nummer (optioneel)" value={bedrijfBtw} onChange={setBedrijfBtw} placeholder="NL123456789B01" />
+                  </div>
+                  <Input label="Factuuradres (als het anders is dan het bezorgadres)" value={bedrijfAdres} onChange={setBedrijfAdres} placeholder="Straat 1, 1234 AB Plaats" />
+                </div>
+              )}
               <Input label="Kleurvoorkeur (optioneel)" value={colorPref} onChange={setColorPref} placeholder="Bijv. warme tinten, pastel, geen voorkeur..." />
               <div>
                 <label className="block text-[11px] uppercase tracking-widest text-[#2b1712]/40 font-semibold mb-1.5 font-sans">Opmerking (optioneel)</label>

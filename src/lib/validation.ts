@@ -41,12 +41,20 @@ export const deliverySchema = z.object({
   if (d.method === 'local' && !d.date) ctx.addIssue({ code: 'custom', message: 'Kies een bezorgdatum', path: ['date'] });
 });
 
+// Factuur op naam van een bedrijf: alles optioneel, alleen de bedrijfsnaam is nodig als je het aanzet
+export const bedrijfSchema = z.object({
+  naam: z.string().trim().min(2, 'Vul de bedrijfsnaam in').max(255),
+  btwNummer: z.string().trim().max(30).optional().nullable(),
+  adres: z.string().trim().max(500).optional().nullable(),
+}).optional().nullable();
+
 export const checkoutSchema = z.object({
   customer: customerSchema.extend({ phone: z.string().trim().min(8, 'Telefoonnummer is verplicht').max(30) }),
   items: z.array(cartItemSchema).min(1, 'Winkelwagen is leeg'),
   delivery: deliverySchema,
   paymentMethod: z.enum(['online', 'in_store']).optional().default('online'),
   card: z.string().trim().max(200, 'De tekst op het kaartje mag maximaal 200 tekens zijn').optional().nullable(),
+  bedrijf: bedrijfSchema,
   acceptTerms: z.literal(true, { message: 'Je moet akkoord gaan met de algemene voorwaarden' }),
 });
 
@@ -66,6 +74,7 @@ export const subscribeSchema = z.object({
     city: z.string().min(1, 'Plaats is verplicht').max(255),
     postalCode: z.string().min(4, 'Postcode is verplicht').max(10),
   }),
+  bedrijf: bedrijfSchema,
   acceptTerms: z.literal(true, { message: 'Je moet akkoord gaan met de algemene voorwaarden' }),
 });
 

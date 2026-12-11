@@ -21,6 +21,13 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
   const [shipping, setShipping] = useState<ShippingInfo>({ enabled: false, cost: 0, freeFrom: null });
   const [acceptTerms, setAcceptTerms] = useState(false);
 
+  // Factuur op naam van een bedrijf (optioneel)
+  const [zakelijk, setZakelijk] = useState(false);
+  const [bedrijfNaam, setBedrijfNaam] = useState('');
+  const [bedrijfBtw, setBedrijfBtw] = useState('');
+  const [bedrijfAdres, setBedrijfAdres] = useState('');
+  const [bedrijfPlaats, setBedrijfPlaats] = useState('');
+
   // Payment
   const [paymentChoice, setPaymentChoice] = useState<'online' | 'in_store'>('online');
 
@@ -109,6 +116,9 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
           },
           paymentMethod: deliveryMethod === 'pickup' ? paymentChoice : 'online',
           acceptTerms,
+          bedrijf: zakelijk && bedrijfNaam.trim()
+            ? { naam: bedrijfNaam.trim(), btwNummer: bedrijfBtw.trim() || null, adres: [bedrijfAdres.trim(), bedrijfPlaats.trim()].filter(Boolean).join('\n') || null }
+            : null,
         }),
       });
 
@@ -165,6 +175,30 @@ export default function CheckoutForm({ closedDays = [] }: { closedDays?: number[
               <Input label="E-mail" value={email} onChange={setEmail} required type="email" autoComplete="email" placeholder="naam@voorbeeld.nl" />
             </div>
             <Input label="Telefoon" value={phone} onChange={setPhone} required type="tel" autoComplete="tel" placeholder="06 12345678" />
+            <label className="flex items-start gap-3 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={zakelijk}
+                onChange={(e) => setZakelijk(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-[#b2765b] cursor-pointer flex-shrink-0"
+              />
+              <span className="font-sans text-sm text-[#2b1712]/80 leading-snug">
+                Factuur op naam van een bedrijf
+                <span className="block text-xs text-[#2b1712]/50">Je krijgt altijd een factuur met btw bij je bestelling. Vink dit aan als hij op je bedrijf moet staan.</span>
+              </span>
+            </label>
+            {zakelijk && (
+              <div className="space-y-4 pt-3 border-t border-[#e4d6c8]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input label="Bedrijfsnaam" value={bedrijfNaam} onChange={setBedrijfNaam} required autoComplete="organization" placeholder="Naam van je bedrijf" />
+                  <Input label="Btw-nummer (optioneel)" value={bedrijfBtw} onChange={setBedrijfBtw} placeholder="NL123456789B01" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input label="Factuuradres" value={bedrijfAdres} onChange={setBedrijfAdres} autoComplete="street-address" placeholder="Straat en huisnummer" />
+                  <Input label="Postcode en plaats" value={bedrijfPlaats} onChange={setBedrijfPlaats} placeholder="1234 AB Plaats" />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Delivery method */}

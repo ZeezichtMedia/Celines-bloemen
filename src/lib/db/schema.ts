@@ -75,6 +75,13 @@ export const orders = pgTable('orders', {
   molliePaymentId: varchar('mollie_payment_id', { length: 100 }),
   paidAt: timestamp('paid_at'),
 
+  // Factuur op naam van een bedrijf (optioneel bij het afrekenen)
+  companyName: varchar('company_name', { length: 255 }),
+  companyVat: varchar('company_vat', { length: 30 }),
+  billingAddress: text('billing_address'),
+  // Totaal incl. btw per tarief, bv. {"9": 23.95, "21": 6.5}. Leeg bij bestellingen van voor de factuur.
+  btw: jsonb('btw'),
+
   // Notes
   customerNote: text('customer_note'),
   adminNote: text('admin_note'),
@@ -122,6 +129,11 @@ export const subscriptions = pgTable('subscriptions', {
   lastPaymentStatus: varchar('last_payment_status', { length: 30 }),
   lastPaymentAt: timestamp('last_payment_at'),
 
+  // Factuur op naam van een bedrijf (optioneel)
+  companyName: varchar('company_name', { length: 255 }),
+  companyVat: varchar('company_vat', { length: 30 }),
+  billingAddress: text('billing_address'),
+
   // Notes
   colorPreference: text('color_preference'),
   customerNote: text('customer_note'),
@@ -147,4 +159,25 @@ export const deliveryZones = pgTable('delivery_zones', {
   name: varchar('name', { length: 255 }).notNull(),
   cost: decimal('cost', { precision: 10, scale: 2 }).notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
+});
+
+// ============================================================
+// Facturen — een per betaalde bestelling en per betaalde levering van een abonnement.
+// Het nummer loopt door per jaar (2026-0001). Testbetalingen krijgen een eigen reeks (TEST-2026-0001),
+// zodat de echte reeks geen gaten krijgt.
+// ============================================================
+export const invoices = pgTable('invoices', {
+  id: serial('id').primaryKey(),
+  number: varchar('number', { length: 30 }).notNull().unique(),
+  // Waar de factuur bij hoort: 'bestelling-<id>' of 'abonnement-<mollie payment id>'. Uniek, dus nooit twee facturen voor hetzelfde.
+  reference: varchar('reference', { length: 120 }).notNull().unique(),
+  orderId: integer('order_id'),
+  subscriptionId: integer('subscription_id'),
+  data: jsonb('data').notNull(), // alles wat op de factuur staat, vastgelegd op het moment van maken
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export const invoiceCounters = pgTable('invoice_counters', {
+  series: varchar('series', { length: 20 }).primaryKey(), // '2026' of 'TEST-2026'
+  last: integer('last').notNull().default(0),
 });
