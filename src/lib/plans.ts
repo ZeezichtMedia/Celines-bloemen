@@ -29,19 +29,19 @@ export const PLANS: Plan[] = [
   {
     type: 'fresh', size: 'Small', price: 17.95,
     description: `Een leuk boeketje voor op tafel met de bloemen van het seizoen. ${VAAS}`,
-    bullets: ['Seizoensbloemen', 'Keuze van de bloemist', 'Inclusief lokale bezorging'],
+    bullets: ['Seizoensbloemen', 'Keuze van de bloemist', 'Aan huis bezorgd'],
     frequencies: freshFreqs, defaultFrequency: 'biweekly',
   },
   {
     type: 'fresh', size: 'Medium', price: 24.95, featured: true,
     description: `Een mooi, groot boeket als blikvanger in huis. ${VAAS}`,
-    bullets: ['Seizoensbloemen', 'Keuze van de bloemist', 'Inclusief lokale bezorging'],
+    bullets: ['Seizoensbloemen', 'Keuze van de bloemist', 'Aan huis bezorgd'],
     frequencies: freshFreqs, defaultFrequency: 'biweekly',
   },
   {
     type: 'fresh', size: 'Large', price: 32.95,
     description: `Een prachtig groot boeket met seizoensbloemen. ${VAAS}`,
-    bullets: ['Dagverse bloemen', 'Keuze van de bloemist', 'Inclusief lokale bezorging'],
+    bullets: ['Dagverse bloemen', 'Keuze van de bloemist', 'Aan huis bezorgd'],
     frequencies: freshFreqs, defaultFrequency: 'biweekly',
   },
   {

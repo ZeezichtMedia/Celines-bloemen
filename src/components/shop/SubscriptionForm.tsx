@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 interface Plan {
@@ -6,8 +6,12 @@ interface Plan {
   size: string;
   frequency: string;
   price: string;
+  priceNum: number;
   label: string;
 }
+
+type Zone = { id: number; name: string; cost: string };
+const euro = (n: number) => `€ ${n.toFixed(2).replace('.', ',')}`;
 
 export default function SubscriptionForm() {
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -18,7 +22,8 @@ export default function SubscriptionForm() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [zoneId, setZoneId] = useState<number | null>(null);
   const [postalCode, setPostalCode] = useState('');
   const [colorPref, setColorPref] = useState('');
   const [note, setNote] = useState('');
@@ -28,6 +33,15 @@ export default function SubscriptionForm() {
   const [bedrijfNaam, setBedrijfNaam] = useState('');
   const [bedrijfBtw, setBedrijfBtw] = useState('');
   const [bedrijfAdres, setBedrijfAdres] = useState('');
+
+  // Bezorgplaatsen en -kosten, dezelfde als bij een los boeket
+  useEffect(() => {
+    fetch('/api/delivery-zones').then((r) => r.json()).then((data: Zone[]) => setZones(data)).catch(() => {});
+  }, []);
+
+  const zone = zones.find((z) => z.id === zoneId);
+  const bezorging = zone ? Number(zone.cost) : null;
+  const totaal = plan && bezorging != null ? Math.round((plan.priceNum + bezorging) * 100) / 100 : null;
 
   if (typeof window !== 'undefined') {
     (window as any).__openSubscription = (p: Plan) => {
@@ -39,6 +53,7 @@ export default function SubscriptionForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!plan) return;
+    if (!zone) { setError('Kies je plaats'); return; }
     setLoading(true);
     setError('');
 
@@ -55,7 +70,7 @@ export default function SubscriptionForm() {
             colorPreference: colorPref,
             vaseIncluded: vase,
           },
-          delivery: { address, city, postalCode },
+          delivery: { address, city: zone.name, postalCode, zoneId: zone.id },
           acceptTerms,
           bedrijf: zakelijk && bedrijfNaam.trim()
             ? { naam: bedrijfNaam.trim(), btwNummer: bedrijfBtw.trim() || null, adres: bedrijfAdres.trim() || null }
@@ -105,7 +120,10 @@ export default function SubscriptionForm() {
               <span className="font-sans text-sm text-[#2b1712]">{plan.type === 'fresh' ? 'Verse bloemen' : 'Kunstbloemen'}, {plan.size}</span>
               <span className="block font-sans text-xs text-[#2b1712]/50 mt-0.5">{freqLabels[plan.frequency] || plan.frequency}{vase ? ' · in vaas' : ''}</span>
             </div>
-            <span style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl text-[#2b1712]">{plan.price}</span>
+            <div className="text-right">
+              <span style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl text-[#2b1712]">{plan.price}</span>
+              <span className="block font-sans text-xs text-[#2b1712]/50 mt-0.5">{zone ? `+ ${euro(bezorging!)} bezorging` : '+ bezorging'}</span>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
@@ -118,10 +136,25 @@ export default function SubscriptionForm() {
             <div className="pt-3 border-t border-[#e4d6c8] space-y-3">
               <h3 className="font-sans text-[11px] tracking-widest uppercase text-[#2b1712]/40 font-semibold">Bezorgadres</h3>
               <Input label="Straat + huisnummer" value={address} onChange={setAddress} required placeholder="Langstraat 81" />
-              <div className="grid grid-cols-2 gap-3">
-                <Input label="Postcode" value={postalCode} onChange={setPostalCode} required placeholder="4341 ED" />
-                <Input label="Plaats" value={city} onChange={setCity} required placeholder="Arnemuiden" />
+              <Input label="Postcode" value={postalCode} onChange={setPostalCode} required placeholder="4341 ED" />
+              <div role="radiogroup" aria-label="Plaats">
+                <span className="block text-[11px] uppercase tracking-widest text-[#2b1712]/40 font-semibold mb-1.5 font-sans">Plaats</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {zones.map((z) => {
+                    const gekozen = z.id === zoneId;
+                    return (
+                      <button key={z.id} type="button" role="radio" aria-checked={gekozen} onClick={() => { setZoneId(z.id); setError(''); }}
+                        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border text-left font-sans text-sm transition-colors ${gekozen ? 'border-[#2b1712] bg-[#2b1712] text-white' : 'border-[#e4d6c8] text-[#2b1712]/80 hover:border-[#b2765b]'}`}>
+                        <span className="leading-tight">{z.name}</span>
+                        <span className={`shrink-0 text-xs tabular-nums ${gekozen ? 'text-white/70' : 'text-[#2b1712]/45'}`}>+ {euro(Number(z.cost))}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+              <p className="font-sans text-xs text-[#2b1712]/50 leading-relaxed">
+                Ik bezorg in de plaatsen uit de lijst. Woon je ergens anders? <a href="/contact" className="underline hover:text-[#b2765b]">Stuur me een berichtje</a>, dan kijken we samen wat kan.
+              </p>
             </div>
 
             <div className="pt-3 border-t border-[#e4d6c8] space-y-3">
@@ -179,8 +212,8 @@ export default function SubscriptionForm() {
 
             <div className="pt-4 border-t border-[#e4d6c8] flex items-center gap-4">
               <div className="flex-shrink-0">
-                <span className="block font-sans text-[10px] text-[#2b1712]/35 uppercase tracking-widest font-semibold">Eerste betaling</span>
-                <span style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl text-[#2b1712] leading-tight">{plan.price}</span>
+                <span className="block font-sans text-[10px] text-[#2b1712]/35 uppercase tracking-widest font-semibold">Per levering</span>
+                <span style={{ fontFamily: "'Cormorant Garamond', serif" }} className="text-2xl text-[#2b1712] leading-tight">{totaal != null ? euro(totaal) : plan.price}</span>
               </div>
               <button type="submit" disabled={loading}
                 className="flex-1 py-4 bg-[#b2765b] text-white font-sans tracking-widest uppercase text-xs rounded-xl hover:bg-[#8f5a42] transition-colors disabled:opacity-50 shadow-lg">
@@ -189,7 +222,7 @@ export default function SubscriptionForm() {
             </div>
 
             <p className="text-center text-[10px] text-[#2b1712]/30 font-sans leading-relaxed">
-              Prijs inclusief btw. Na de eerste betaling wordt automatisch een incassomandaat aangemaakt. Je kunt op elk moment pauzeren of stoppen.
+              Prijs inclusief btw en bezorging. Na de eerste betaling wordt automatisch een incassomandaat aangemaakt. Je kunt op elk moment pauzeren of stoppen.
             </p>
           </form>
         </div>

@@ -112,7 +112,9 @@ export const subscriptions = pgTable('subscriptions', {
   planType: varchar('plan_type', { length: 30 }).notNull(), // 'fresh', 'artificial'
   planSize: varchar('plan_size', { length: 20 }).notNull(), // 'small', 'medium', 'large'
   frequency: varchar('frequency', { length: 20 }).notNull(), // 'weekly', 'biweekly', 'triweekly', 'monthly', 'quarterly', 'biannual', 'yearly'
-  pricePerDelivery: decimal('price_per_delivery', { precision: 10, scale: 2 }).notNull(),
+  pricePerDelivery: decimal('price_per_delivery', { precision: 10, scale: 2 }).notNull(), // wat er per levering wordt afgeschreven, bezorging inbegrepen
+  // Bezorgkosten per levering (zit al in pricePerDelivery). Null = abonnement van vóór 12 dec 2026, bezorging toen inbegrepen.
+  deliveryCost: decimal('delivery_cost', { precision: 10, scale: 2 }),
   vaseIncluded: boolean('vase_included').notNull().default(false), // boeket in leenvaas, wordt volgende levering geruild
 
   // Mollie

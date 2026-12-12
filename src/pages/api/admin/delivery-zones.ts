@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { purgeSiteCache } from '../../../lib/cache';
 import { isAuthenticated } from '../../../lib/auth';
 import { db, schema } from '../../../lib/db';
 import { eq, asc } from 'drizzle-orm';
@@ -36,6 +37,9 @@ export const PUT: APIRoute = async ({ request }) => {
       }))
     );
   }
+
+  // De abonnementspagina toont 'bezorging vanaf', die moet meteen kloppen
+  await purgeSiteCache();
 
   return new Response(JSON.stringify({ ok: true }), {
     headers: { 'Content-Type': 'application/json' },

@@ -6,6 +6,8 @@ import SubscriptionForm from '../components/shop/SubscriptionForm';
 import PlanCards from '../components/shop/PlanCards.astro';
 import { plansMetPrijzen, FRESH_FREQUENCIES } from '../lib/plans';
 import { getPublicSettings, checkoutOpen } from '../lib/settings';
+import { db, schema } from '../lib/db';
+import { formatEuro } from '../lib/plans';
 
 const settings = await getPublicSettings();
 const open = checkoutOpen(settings);
@@ -13,6 +15,11 @@ const PLANS = plansMetPrijzen(settings.plan_prijzen); // prijzen uit het beheer
 
 const freshPlans = PLANS.filter((p) => p.type === 'fresh');
 const artificialPlans = PLANS.filter((p) => p.type === 'artificial');
+
+// Bezorgkosten per levering komen uit de bezorgtarieven in het beheer
+const zones = await db.select().from(schema.deliveryZones);
+const laagste = zones.length ? Math.min(...zones.map((z) => Number(z.cost))) : null;
+const bezorgVanaf = laagste != null ? formatEuro(laagste) : null;
 ---
 
 <Layout title="Bloemen Abonnement - Celine's bloemen" description="Een vers of kunstbloemen abonnement in Zeeland. Laat de seizoenen spreken in jouw interieur.">
@@ -82,7 +89,7 @@ const artificialPlans = PLANS.filter((p) => p.type === 'artificial');
           <p class="eyebrow reveal">Vers uit de winkel</p>
           <h2 class="reveal mt-6 type-display-lg text-ink">Kies je boeket</h2>
         </div>
-        <p class="reveal type-lead text-ink-muted lg:col-span-5 lg:col-start-8">Dagverse seizoensbloemen, bezorgd in Arnemuiden, Middelburg, Vlissingen en omgeving. Prijzen per levering, inclusief btw.</p>
+        <p class="reveal type-lead text-ink-muted lg:col-span-5 lg:col-start-8">Dagverse seizoensbloemen, bezorgd in Arnemuiden, Middelburg, Vlissingen en omgeving. Prijzen per levering, inclusief btw.{bezorgVanaf && ` Bezorgen kost ${bezorgVanaf} of meer per keer, afhankelijk van je plaats.`}</p>
       </div>
 
       <div class="reveal mt-12 flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -95,7 +102,7 @@ const artificialPlans = PLANS.filter((p) => p.type === 'artificial');
       </div>
 
       <div class="mt-10">
-        <PlanCards plans={freshPlans} cta={open ? "Kies dit boeket" : "Aanvragen via WhatsApp"} />
+        <PlanCards plans={freshPlans} bezorgVanaf={bezorgVanaf} cta={open ? "Kies dit boeket" : "Aanvragen via WhatsApp"} />
       </div>
 
       <div class="reveal mt-10 grid gap-4 rounded-[1.5rem] bg-base-2 p-8 md:grid-cols-12 md:items-center md:p-10">
@@ -134,7 +141,7 @@ const artificialPlans = PLANS.filter((p) => p.type === 'artificial');
         ))}
       </div>
       <div class="mt-14">
-        <PlanCards plans={artificialPlans} cta={open ? "Kies dit plan" : "Aanvragen via WhatsApp"} />
+        <PlanCards plans={artificialPlans} bezorgVanaf={bezorgVanaf} cta={open ? "Kies dit plan" : "Aanvragen via WhatsApp"} />
       </div>
 
       <div class="mt-14 grid gap-6 lg:grid-cols-12">
@@ -212,6 +219,7 @@ const artificialPlans = PLANS.filter((p) => p.type === 'artificial');
             size: el.dataset.size,
             frequency: el.dataset.frequency,
             price: el.dataset.price,
+            priceNum: Number(el.dataset.priceNum),
             label: el.dataset.label,
           };
           const freqLabel = (document.querySelector('.freq-btn[aria-pressed="true"]') as HTMLElement | null)?.textContent?.trim().toLowerCase();

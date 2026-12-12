@@ -142,6 +142,20 @@ export function factuurDataAbonnement(
 ): FactuurData {
   const bedrag = cents(Number(betaling.amount));
   const tarief = tariefAbonnement(sub.planType);
+  // Sinds 12 dec 2026 betaalt een nieuw abonnement bezorgkosten per levering (deliveryCost).
+  // Bezorging volgt het tarief van de bloemen. Oudere abonnementen: bezorging inbegrepen.
+  const bezorging = sub.deliveryCost != null ? Math.min(cents(Number(sub.deliveryCost)), bedrag) : 0;
+  const boeket = cents(bedrag - bezorging);
+  const levering = `${betaling.eerste ? 'Eerste levering' : 'Levering'}, ${FREQ[sub.frequency] ?? sub.frequency}`;
+  const regels: FactuurRegel[] = [{
+    omschrijving: `${PLAN_NAAM[sub.planType] ?? 'Abonnement'}, ${sub.planSize}`,
+    detail: `${levering}${bezorging ? '' : ', inclusief lokale bezorging'}${sub.vaseIncluded ? ', in leenvaas' : ''}`,
+    aantal: 1, prijs: boeket, bedrag: boeket, tarief: `${tarief}%`,
+  }];
+  if (bezorging) regels.push({
+    omschrijving: `Bezorging${sub.deliveryCity ? ` in ${sub.deliveryCity.trim()}` : ''}`,
+    aantal: 1, prijs: bezorging, bedrag: bezorging, tarief: `${tarief}%`,
+  });
   return {
     nummer, test,
     datum: vandaagNL(),
@@ -154,11 +168,7 @@ export function factuurDataAbonnement(
     },
     bestelling: `nr. ${sub.id}`,
     bestellingLabel: 'Abonnement',
-    regels: [{
-      omschrijving: `${PLAN_NAAM[sub.planType] ?? 'Abonnement'}, ${sub.planSize}`,
-      detail: `${betaling.eerste ? 'Eerste levering' : 'Levering'}, ${FREQ[sub.frequency] ?? sub.frequency}, inclusief lokale bezorging${sub.vaseIncluded ? ', in leenvaas' : ''}`,
-      aantal: 1, prijs: bedrag, bedrag, tarief: `${tarief}%`,
-    }],
+    regels,
     btw: { [tarief]: bedrag },
     betaald: {
       methode: betaalmethode(betaling.method ?? (betaling.eerste ? null : 'directdebit')),

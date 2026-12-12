@@ -73,6 +73,7 @@ export const subscribeSchema = z.object({
     address: z.string().min(1, 'Adres is verplicht').max(500),
     city: z.string().min(1, 'Plaats is verplicht').max(255),
     postalCode: z.string().min(4, 'Postcode is verplicht').max(10),
+    zoneId: z.number({ message: 'Kies je plaats' }).int().positive('Kies je plaats'),
   }),
   bedrijf: bedrijfSchema,
   acceptTerms: z.literal(true, { message: 'Je moet akkoord gaan met de algemene voorwaarden' }),

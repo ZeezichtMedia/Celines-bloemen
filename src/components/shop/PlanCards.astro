@@ -4,8 +4,8 @@
 import { Icon } from 'astro-icon/components';
 import { planPriceLabel, planLabel, type Plan } from '../../lib/plans';
 
-interface Props { plans: Plan[]; cta: string }
-const { plans, cta } = Astro.props;
+interface Props { plans: Plan[]; cta: string; bezorgVanaf?: string | null }
+const { plans, cta, bezorgVanaf } = Astro.props;
 ---
 
 <div class="reveal-stagger grid gap-5 lg:grid-cols-3 lg:gap-6">
@@ -22,6 +22,7 @@ const { plans, cta } = Astro.props;
       <p class:list={['mt-6 border-t pb-6 pt-6', plan.featured ? 'border-base/15' : 'border-ink/10']}>
         <span class="font-display text-[2.6rem] leading-none tabular-nums">{planPriceLabel(plan)}</span>
         {plan.price != null && <span class:list={['ml-2 text-sm', plan.featured ? 'text-base/55' : 'text-ink-faint']}>per keer</span>}
+        {plan.price != null && bezorgVanaf && <span class:list={['mt-2 block text-sm', plan.featured ? 'text-base/55' : 'text-ink-faint']}>plus bezorging, vanaf {bezorgVanaf}</span>}
       </p>
       <ul class:list={['mb-10 space-y-3 text-[0.95rem]', plan.featured ? 'text-base/80' : 'text-ink-soft']}>
         {plan.bullets.map((b) => (
@@ -41,6 +42,7 @@ const { plans, cta } = Astro.props;
           data-size={plan.size}
           data-frequency={plan.defaultFrequency}
           data-price={planPriceLabel(plan)}
+          data-price-num={plan.price}
           data-label={planLabel(plan)}
         >{cta}</button>
       )}

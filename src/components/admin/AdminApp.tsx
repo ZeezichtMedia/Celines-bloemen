@@ -1021,7 +1021,7 @@ function SubscriptionsTab({ showToast }: { showToast: (m: string) => void }) {
                   </div>
                   <div className="shrink-0 text-right">
                     <span className="font-display text-[1.5rem] leading-none tabular-nums text-ink">{formatPrice(s.pricePerDelivery)}</span>
-                    <span className="mt-1 block text-[0.72rem] text-ink-faint">per levering</span>
+                    <span className="mt-1 block text-[0.72rem] text-ink-faint">{s.deliveryCost != null ? `per levering, waarvan ${formatPrice(s.deliveryCost)} bezorging` : 'per levering, bezorging inbegrepen'}</span>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
